@@ -12,6 +12,10 @@ from PyQt6.QtWidgets import (
     QMessageBox
 )
 
+from core.settings_manager import normalize_settings
+from core.theme_manager import _resolve_theme_tokens
+from ui.styles import PAGE_COMMON_STYLESHEET, create_stat_card
+
 from database.pomodoro_repository import (
     get_session_stats,
     get_daily_focus_stats,
@@ -19,17 +23,30 @@ from database.pomodoro_repository import (
 )
 
 
-# =====================================
-# DAILY FOCUS CHART
-# =====================================
 
 class DailyFocusChart(QWidget):
-
     def __init__(self, parent=None):
         super().__init__(parent)
 
         self.data = []
+        self.colors = {
+            "grid": QColor("#35353C"),
+            "axis": QColor("#94949E"),
+            "bar": QColor("#A58AF5"),
+            "value": QColor("#F5F5F8"),
+            "date": QColor("#DCDCE2"),
+        }
         self.setMinimumHeight(260)
+
+    def set_theme(self, tokens, accent_color):
+        self.colors = {
+            "grid": QColor(tokens["border_subtle"]),
+            "axis": QColor(tokens["text_muted"]),
+            "bar": QColor(accent_color),
+            "value": QColor(tokens["text_primary"]),
+            "date": QColor(tokens["text_secondary"]),
+        }
+        self.update()
 
     def set_data(self, data):
         self.data = data
@@ -55,7 +72,6 @@ class DailyFocusChart(QWidget):
             painter.end()
             return
 
-        # Calculate chart scale
         max_seconds = max(
             (item["duration_seconds"] for item in self.data),
             default=0
@@ -66,7 +82,6 @@ class DailyFocusChart(QWidget):
             ((int(max_seconds / 60) + 4) // 5) * 5
         )
 
-        # Draw horizontal grid lines
         painter.setFont(QFont("Segoe UI", 9))
 
         for i in range(5):
@@ -75,7 +90,7 @@ class DailyFocusChart(QWidget):
             y = bottom - ratio * plot_height
 
             painter.setPen(
-                QPen(QColor("#3A2D48"), 1)
+                QPen(QColor(self.colors["grid"]), 1)
             )
 
             painter.drawLine(
@@ -85,7 +100,7 @@ class DailyFocusChart(QWidget):
 
             label = f"{int(max_minutes * ratio)}m"
 
-            painter.setPen(QColor("#A58AF5"))
+            painter.setPen(QColor(self.colors["axis"]))
 
             painter.drawText(
                 QRectF(3, y - 10, 45, 20),
@@ -94,7 +109,6 @@ class DailyFocusChart(QWidget):
                 label
             )
 
-        # Draw bars
         count = len(self.data)
 
         if count == 0:
@@ -124,7 +138,7 @@ class DailyFocusChart(QWidget):
             if seconds > 0:
 
                 painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor("#A58AF5"))
+                painter.setBrush(QColor(self.colors["bar"]))
 
                 painter.drawRoundedRect(
                     QRectF(
@@ -137,8 +151,7 @@ class DailyFocusChart(QWidget):
                     6
                 )
 
-                # Duration above bar
-                painter.setPen(QColor("#E9C5DF"))
+                painter.setPen(QColor(self.colors["value"]))
                 painter.setFont(
                     QFont("Segoe UI", 8, QFont.Weight.Bold)
                 )
@@ -154,10 +167,9 @@ class DailyFocusChart(QWidget):
                     f"{minutes:.0f}m"
                 )
 
-            # Day labels
             day_label = item["date"][5:]
 
-            painter.setPen(QColor("#A69AAF"))
+            painter.setPen(QColor(self.colors["date"]))
             painter.setFont(QFont("Segoe UI", 9))
 
             painter.drawText(
@@ -174,9 +186,6 @@ class DailyFocusChart(QWidget):
         painter.end()
 
 
-# =====================================
-# STATISTICS WIDGET
-# =====================================
 
 class StatisticsWidget(QWidget):
 
@@ -188,116 +197,40 @@ class StatisticsWidget(QWidget):
         self.setup_ui()
         self.refresh_data()
 
-    # =====================================
-    # UI
-    # =====================================
 
     def setup_ui(self):
 
-        self.setStyleSheet("""
-            QWidget#statisticsPage {
-                background-color: #100D16;
-                color: #F2EAF9;
-                font-family: "Segoe UI";
-            }
-
-            QFrame#statCard {
-                background-color: #1B1624;
-                border: 1px solid #3A2D48;
-                border-radius: 14px;
-            }
-
-            QLabel#statTitle {
-                color: #B8A9C9;
-                font-size: 13px;
-            }
-
-            QLabel#statValue {
-                color: #D6C8F4;
-                font-size: 27px;
-                font-weight: bold;
-            }
-
-            QLabel#sectionTitle {
-                color: #E9C5DF;
-                font-size: 18px;
-                font-weight: bold;
-            }
-
-            QListWidget {
-                background-color: #191421;
-                color: #F2EAF9;
-                border: 1px solid #352A42;
-                border-radius: 12px;
-                padding: 8px;
-                outline: none;
-            }
-
-            QListWidget::item {
-                background-color: transparent;
-                color: #E9DFF1;
-                padding: 13px;
-                border-bottom: 1px solid #30273A;
-                border-radius: 6px;
-            }
-
-            QListWidget::item:hover {
-                background-color: #282034;
-            }
-
-            QListWidget::item:selected {
-                background-color: #392B4D;
-                color: #E5D6FF;
-            }
-
-            QScrollBar:vertical {
-                background-color: #15111C;
-                width: 9px;
-                margin: 2px;
-            }
-
-            QScrollBar::handle:vertical {
-                background-color: #58446D;
-                border-radius: 4px;
-                min-height: 25px;
-            }
-
-            QScrollBar::handle:vertical:hover {
-                background-color: #A58AF5;
-            }
-        """)
+        self.setStyleSheet(PAGE_COMMON_STYLESHEET)
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 5, 0, 0)
         main_layout.setSpacing(18)
 
-        # Statistics cards
         cards_layout = QHBoxLayout()
         cards_layout.setSpacing(12)
 
-        card, self.total_focus_value = self.make_stat_card(
+        card, self.total_focus_value = create_stat_card(
             "Total Focus Time"
         )
         cards_layout.addWidget(card)
 
-        card, self.total_sessions_value = self.make_stat_card(
+        card, self.total_sessions_value = create_stat_card(
             "Completed Sessions"
         )
         cards_layout.addWidget(card)
 
-        card, self.average_value = self.make_stat_card(
+        card, self.average_value = create_stat_card(
             "Average Session"
         )
         cards_layout.addWidget(card)
 
-        card, self.week_value = self.make_stat_card(
+        card, self.week_value = create_stat_card(
             "Last 7 Days"
         )
         cards_layout.addWidget(card)
 
         main_layout.addLayout(cards_layout)
 
-        # Weekly chart
         chart_title = QLabel("Focus Time — Last 7 Days")
         chart_title.setObjectName("sectionTitle")
 
@@ -310,51 +243,32 @@ class StatisticsWidget(QWidget):
         chart_layout.setContentsMargins(15, 15, 15, 10)
 
         self.daily_chart = DailyFocusChart()
+        self.daily_chart.setObjectName("dailyFocusChart")
         chart_layout.addWidget(self.daily_chart)
 
         main_layout.addWidget(chart_card)
 
-        # Top tasks
         tasks_title = QLabel("Most Focused Tasks")
         tasks_title.setObjectName("sectionTitle")
 
         main_layout.addWidget(tasks_title)
 
         self.top_tasks_list = QListWidget()
+        self.top_tasks_list.setObjectName("cardList")
         self.top_tasks_list.setMaximumHeight(180)
 
         main_layout.addWidget(self.top_tasks_list)
 
         main_layout.addStretch()
 
-    # =====================================
-    # STATISTIC CARD
-    # =====================================
-
-    @staticmethod
-    def make_stat_card(title):
-
-        card = QFrame()
-        card.setObjectName("statCard")
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(15, 16, 15, 16)
-        layout.setSpacing(10)
-
-        title_label = QLabel(title)
-        title_label.setObjectName("statTitle")
-
-        value_label = QLabel("0")
-        value_label.setObjectName("statValue")
-
-        layout.addWidget(title_label)
-        layout.addWidget(value_label)
-
-        return card, value_label
-
-    # =====================================
-    # FORMATTING
-    # =====================================
+    def update_chart_theme(self, settings):
+        """Update colors used by the custom-painted focus chart."""
+        normalized = normalize_settings(settings)
+        tokens = _resolve_theme_tokens(
+            normalized["theme"],
+            normalized.get("custom_colors", {})
+        )
+        self.daily_chart.set_theme(tokens, normalized["accent_color"])
 
     @staticmethod
     def format_duration(seconds):
@@ -372,14 +286,10 @@ class StatisticsWidget(QWidget):
 
         return f"{remaining_seconds} sec"
 
-    # =====================================
-    # REFRESH STATISTICS
-    # =====================================
 
     def refresh_data(self):
 
         try:
-            # Get statistics from repository
             stats = get_session_stats()
 
             daily_stats = get_daily_focus_stats(days=7)
@@ -391,7 +301,6 @@ class StatisticsWidget(QWidget):
                 for item in daily_stats
             )
 
-            # Update summary cards
             self.total_focus_value.setText(
                 self.format_duration(stats["total_seconds"])
             )
@@ -408,10 +317,8 @@ class StatisticsWidget(QWidget):
                 self.format_duration(weekly_seconds)
             )
 
-            # Update chart
             self.daily_chart.set_data(daily_stats)
 
-            # Update top tasks
             self.top_tasks_list.clear()
 
             if not task_stats:

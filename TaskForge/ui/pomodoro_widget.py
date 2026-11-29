@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 from core.task_manager import get_tasks
 from database.pomodoro_repository import add_completed_session
 from ui.silent_message_box import SilentMessageBox as QMessageBox
+from ui.styles import PAGE_COMMON_STYLESHEET, POMODORO_PAGE_STYLESHEET
 
 
 class PomodoroWidget(QWidget):
@@ -31,22 +32,18 @@ class PomodoroWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        # Timer state
         self.mode = "work"
         self.remaining_seconds = self.WORK_SECONDS
         self.completed_work_sessions = 0
-        self.is_running = False
 
-        # Selected task
+        self.is_running = False
         self.selected_task_id = None
 
-        # Active work session
         self.session_task_id = None
         self.session_task_title = None
         self.session_started_at = None
         self.session_elapsed_seconds = 0
 
-        # Qt timer
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self._on_tick)
@@ -55,205 +52,22 @@ class PomodoroWidget(QWidget):
         self.refresh_tasks()
         self.update_display()
 
-    # =====================================
-    # UI
-    # =====================================
 
     def setup_ui(self):
 
         self.setObjectName("pomodoroPage")
 
-        self.setStyleSheet("""
-            QWidget#pomodoroPage {
-                background-color: #100D16;
-                color: #F2EAF9;
-                font-family: "Segoe UI";
-            }
+        self.setStyleSheet(
+            PAGE_COMMON_STYLESHEET + POMODORO_PAGE_STYLESHEET
+        )
 
-            QFrame#timerCard {
-                background-color: #1B1624;
-                border: 1px solid #3A2D48;
-                border-radius: 18px;
-            }
-
-            QFrame#taskPanel {
-                background-color: #15111C;
-                border: 1px solid #352A42;
-                border-radius: 10px;
-            }
-
-            QLabel#eyebrow {
-                color: #A58AF5;
-                font-size: 10px;
-                font-weight: bold;
-                letter-spacing: 2px;
-            }
-
-            QLabel#timerTitle {
-                color: #F2EAF9;
-                font-size: 23px;
-                font-weight: bold;
-            }
-
-            QLabel#timerSubtitle {
-                color: #A69AAF;
-                font-size: 12px;
-            }
-
-            QLabel#taskHeading {
-                color: #A69AAF;
-                font-size: 10px;
-                font-weight: bold;
-                letter-spacing: 1px;
-            }
-
-            QLabel#taskInfo {
-                color: #BDAED0;
-                font-size: 12px;
-            }
-
-            QLabel#modeLabel {
-                color: #D6C8F4;
-                background-color: #30263B;
-                border: 1px solid #493957;
-                border-radius: 10px;
-                padding: 7px 18px;
-                font-size: 11px;
-                font-weight: bold;
-                letter-spacing: 1px;
-            }
-
-            QLabel#timerDisplay {
-                color: #E9C5DF;
-                font-weight: bold;
-            }
-
-            QLabel#timeHint {
-                color: #A69AAF;
-                font-size: 10px;
-                letter-spacing: 1px;
-            }
-
-            QLabel#sessionLabel {
-                color: #C7B5D6;
-                font-size: 12px;
-            }
-
-            QLabel#messageLabel {
-                color: #A69AAF;
-                font-size: 12px;
-            }
-
-            QComboBox {
-                background-color: #211A2D;
-                color: #F2EAF9;
-                border: 1px solid #493957;
-                border-radius: 8px;
-                padding: 9px 11px;
-                min-height: 20px;
-            }
-
-            QComboBox:hover {
-                border-color: #A58AF5;
-            }
-
-            QComboBox:focus {
-                border: 1px solid #A58AF5;
-            }
-
-            QComboBox:disabled {
-                color: #887D98;
-                background-color: #191421;
-            }
-
-            QComboBox::drop-down {
-                border: none;
-                width: 24px;
-            }
-
-            QComboBox QAbstractItemView {
-                background-color: #211A2D;
-                color: #F2EAF9;
-                border: 1px solid #493957;
-                selection-background-color: #48345F;
-                selection-color: white;
-                padding: 5px;
-            }
-
-            QPushButton {
-                background-color: #292236;
-                color: #E9DDF5;
-                border: 1px solid #443653;
-                border-radius: 8px;
-                padding: 10px 18px;
-                font-size: 12px;
-                font-weight: bold;
-            }
-
-            QPushButton:hover {
-                background-color: #392E4B;
-                border-color: #A58AF5;
-            }
-
-            QPushButton:pressed {
-                background-color: #48345F;
-            }
-
-            QPushButton:disabled {
-                background-color: #211A2D;
-                color: #766B83;
-                border-color: #30263B;
-            }
-
-            QPushButton#startButton {
-                background-color: #A58AF5;
-                color: #160F20;
-                border: none;
-                font-weight: bold;
-            }
-
-            QPushButton#startButton:hover {
-                background-color: #BBA8FA;
-            }
-
-            QPushButton#resetButton {
-                background-color: #30263B;
-                color: #E9C5DF;
-                border: 1px solid #57405D;
-            }
-
-            QPushButton#resetButton:hover {
-                background-color: #44304A;
-                border-color: #E9C5DF;
-            }
-
-            QPushButton#refreshTasksButton {
-                background-color: #30263B;
-                color: #D6C8F4;
-                border: 1px solid #493957;
-            }
-
-            QProgressBar {
-                background-color: #30263B;
-                border: none;
-                border-radius: 4px;
-                height: 9px;
-            }
-
-            QProgressBar::chunk {
-                background-color: #A58AF5;
-                border-radius: 4px;
-            }
-        """)
-
-        # Main layout
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(10, 8, 10, 8)
         main_layout.setSpacing(0)
 
-        # Timer card
+
         card = QFrame()
-        card.setObjectName("timerCard")
+        card.setObjectName("statCard")
         card.setMaximumWidth(720)
         card.setSizePolicy(
             QSizePolicy.Policy.Expanding,
@@ -266,15 +80,15 @@ class PomodoroWidget(QWidget):
         )
         self.card_layout.setSpacing(10)
 
-        # Header
+
         eyebrow = QLabel("TASKFORGE / FOCUS WORKSPACE")
-        eyebrow.setObjectName("eyebrow")
+        eyebrow.setObjectName("pageEyebrow")
         eyebrow.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.card_layout.addWidget(eyebrow)
 
         title = QLabel("Focus Timer")
-        title.setObjectName("timerTitle")
+        title.setObjectName("heroTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.card_layout.addWidget(title)
@@ -282,14 +96,14 @@ class PomodoroWidget(QWidget):
         subtitle = QLabel(
             "Stay focused. Make every session count."
         )
-        subtitle.setObjectName("timerSubtitle")
+        subtitle.setObjectName("heroSubtitle")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.card_layout.addWidget(subtitle)
 
-        # Task selection panel
+
         task_panel = QFrame()
-        task_panel.setObjectName("taskPanel")
+        task_panel.setObjectName("nestedPanel")
 
         self.task_panel_layout = QVBoxLayout(task_panel)
         self.task_panel_layout.setContentsMargins(
@@ -317,9 +131,7 @@ class PomodoroWidget(QWidget):
         )
 
         self.refresh_tasks_button = QPushButton("Refresh")
-        self.refresh_tasks_button.setObjectName(
-            "refreshTasksButton"
-        )
+        self.refresh_tasks_button.setObjectName("secondaryButton")
 
         self.refresh_tasks_button.clicked.connect(
             self.refresh_tasks
@@ -333,7 +145,7 @@ class PomodoroWidget(QWidget):
         self.task_info = QLabel(
             "Select a task before starting."
         )
-        self.task_info.setObjectName("taskInfo")
+        self.task_info.setObjectName("heroSubtitle")
         self.task_info.setWordWrap(True)
 
         self.task_panel_layout.addWidget(self.task_info)
@@ -342,7 +154,7 @@ class PomodoroWidget(QWidget):
 
         # Timer mode
         self.mode_label = QLabel()
-        self.mode_label.setObjectName("modeLabel")
+        self.mode_label.setObjectName("countBadge")
         self.mode_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.card_layout.addWidget(
@@ -350,7 +162,6 @@ class PomodoroWidget(QWidget):
             alignment=Qt.AlignmentFlag.AlignCenter
         )
 
-        # Digital timer
         self.time_hint = QLabel("TIME REMAINING")
         self.time_hint.setObjectName("timeHint")
         self.time_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -363,37 +174,34 @@ class PomodoroWidget(QWidget):
 
         self.card_layout.addWidget(self.timer_display)
 
-        # Progress indicator
         self.progress_bar = QProgressBar()
+        self.progress_bar.setObjectName("accentProgress")
         self.progress_bar.setTextVisible(False)
         self.progress_bar.setRange(0, self.WORK_SECONDS)
         self.progress_bar.setValue(0)
 
         self.card_layout.addWidget(self.progress_bar)
 
-        # Completed sessions
         self.session_label = QLabel()
-        self.session_label.setObjectName("sessionLabel")
+        self.session_label.setObjectName("mutedText")
         self.session_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.card_layout.addWidget(self.session_label)
 
-        # Status message
         self.message_label = QLabel(
             "Select a task and start focusing."
         )
-        self.message_label.setObjectName("messageLabel")
+        self.message_label.setObjectName("mutedText")
         self.message_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.message_label.setWordWrap(True)
 
         self.card_layout.addWidget(self.message_label)
 
-        # Control buttons
         buttons_layout = QHBoxLayout()
         buttons_layout.setSpacing(10)
 
         self.start_button = QPushButton("Start Focus")
-        self.start_button.setObjectName("startButton")
+        self.start_button.setObjectName("primaryButton")
         self.start_button.setMinimumWidth(130)
 
         self.start_button.clicked.connect(
@@ -401,7 +209,7 @@ class PomodoroWidget(QWidget):
         )
 
         self.reset_button = QPushButton("Reset")
-        self.reset_button.setObjectName("resetButton")
+        self.reset_button.setObjectName("secondaryButton")
         self.reset_button.setMinimumWidth(100)
 
         self.reset_button.clicked.connect(
@@ -409,7 +217,7 @@ class PomodoroWidget(QWidget):
         )
 
         self.stop_cycle_button = QPushButton("Stop Cycle")
-        self.stop_cycle_button.setObjectName("resetButton")
+        self.stop_cycle_button.setObjectName("secondaryButton")
         self.stop_cycle_button.setMinimumWidth(105)
         self.stop_cycle_button.clicked.connect(self.stop_cycle)
 
@@ -419,8 +227,6 @@ class PomodoroWidget(QWidget):
 
         self.card_layout.addLayout(buttons_layout)
 
-        # Center the card horizontally.
-        # It grows with the window but never exceeds 720 px.
         card_row = QHBoxLayout()
         card_row.setContentsMargins(0, 0, 0, 0)
         card_row.addStretch(1)
@@ -433,9 +239,7 @@ class PomodoroWidget(QWidget):
 
         self._apply_responsive_layout()
 
-    # =====================================
-    # RESPONSIVE LAYOUT
-    # =====================================
+
 
     def _apply_responsive_layout(self):
 
@@ -486,9 +290,6 @@ class PomodoroWidget(QWidget):
         super().resizeEvent(event)
         self._apply_responsive_layout()
 
-    # =====================================
-    # TASK SELECTION
-    # =====================================
 
     def refresh_tasks(self):
 
@@ -562,10 +363,6 @@ class PomodoroWidget(QWidget):
     def get_selected_task_id(self):
 
         return self.selected_task_id
-
-    # =====================================
-    # TIMER LOGIC
-    # =====================================
 
     def get_current_duration(self):
 

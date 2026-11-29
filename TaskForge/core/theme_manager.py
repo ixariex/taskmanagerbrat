@@ -13,23 +13,21 @@ ACCENT_PRESETS = {
     "Orange": "#E6A15D",
 }
 
-# Человекочитаемые названия слотов для экрана настроек (чтобы юзер мог крутить их сам)
 THEME_TOKEN_LABELS = {
-    "window_bg": "Фон окна",
-    "sidebar_bg": "Боковое меню",
-    "page_bg": "Фон страниц",
-    "card_bg": "Карточки и поля",
-    "card_alt_bg": "Вложенные блоки",
-    "control_bg": "Кнопки и элементы",
-    "control_hover": "Кнопки при наведении",
-    "border_subtle": "Тонкие границы",
-    "border_default": "Границы кнопок и полей",
-    "text_primary": "Основной текст",
-    "text_secondary": "Второстепенный текст",
-    "text_muted": "Приглушённый текст",
+    "window_bg": "Window background",
+    "sidebar_bg": "Sidebar",
+    "page_bg": "Page surface",
+    "card_bg": "Cards & inputs",
+    "card_alt_bg": "Nested blocks",
+    "control_bg": "Buttons & controls",
+    "control_hover": "Controls hover",
+    "border_subtle": "Subtle borders",
+    "border_default": "Control borders",
+    "text_primary": "Primary text",
+    "text_secondary": "Secondary text",
+    "text_muted": "Muted text",
 }
 
-# Встроенные пресеты тем в едином формате токенов
 THEME_PRESETS: dict[str, dict[str, str]] = {
     "dark": {
         "window_bg": "#121214",
@@ -61,22 +59,18 @@ THEME_PRESETS: dict[str, dict[str, str]] = {
     },
 }
 
-# Привязка всех старых HEX-кодов приложения к 12 семантическим токенам
 LEGACY_HEX_TO_TOKEN: dict[str, str] = {
-    # Фон
     "#0B0910": "window_bg",
     "#100D16": "sidebar_bg",
     "#15111C": "page_bg",
     "#191421": "page_bg",
     "#150F20": "window_bg",
     "#160F20": "window_bg",
-    # Карточки
     "#1B1624": "card_bg",
     "#1C1725": "card_bg",
     "#1D1727": "card_alt_bg",
     "#211A2D": "card_alt_bg",
     "#292236": "card_alt_bg",
-    # Контролы и ховеры
     "#282034": "control_bg",
     "#292136": "control_bg",
     "#30263B": "control_bg",
@@ -86,12 +80,12 @@ LEGACY_HEX_TO_TOKEN: dict[str, str] = {
     "#33283F": "control_hover",
     "#342644": "control_hover",
     "#352A42": "control_hover",
-    # Границы
     "#382C48": "border_subtle",
     "#382E46": "border_subtle",
     "#392B4D": "border_subtle",
     "#392E4B": "border_subtle",
     "#3A3048": "border_default",
+    "#3A2D48": "border_default",
     "#40344F": "border_default",
     "#413154": "border_default",
     "#443653": "border_default",
@@ -100,27 +94,21 @@ LEGACY_HEX_TO_TOKEN: dict[str, str] = {
     "#48345F": "border_default",
     "#57446D": "border_default",
     "#58446D": "border_default",
-    # 1. Главный текст (заголовки страниц, названия задач, основной контент)
-    "#EDE5F8": "text_primary",
-    "#F0E9F7": "text_primary",
-    "#F2EAF9": "text_primary",
-
-    # 2. Второстепенный текст (подзаголовки, описания настроек, даты, метки)
-    "#E9C5DF": "text_secondary",
+    "#867A94": "text_muted",
+    "#93879F": "text_muted",
+    "#A69AAF": "text_muted",
+    "#B8A9C9": "text_muted",
+    "#B9ADCA": "text_muted",
     "#E9DFF1": "text_secondary",
     "#D6C8F4": "text_secondary",
     "#E5D6FF": "text_secondary",
-    "#867A94": "text_secondary",
-    "#93879F": "text_secondary",
-    "#A69AAF": "text_secondary",
-    "#B8A9C9": "text_secondary",
-    "#B9ADCA": "text_secondary",
-
+    "#EDE5F8": "text_primary",
+    "#F0E9F7": "text_primary",
+    "#F2EAF9": "text_primary",
 }
 
 
 def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
-    """Собирает итоговую карту замены HEX-цветов из переданных токенов."""
     base = dict(THEME_PRESETS["dark"])
     base.update(tokens)
 
@@ -129,13 +117,13 @@ def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
         for legacy_hex, token_name in LEGACY_HEX_TO_TOKEN.items()
     }
 
-    # Автоматическая подстройка цветов предупреждений/удаления под яркость фона
     is_light = QColor(base["window_bg"]).lightness() > 128
     if is_light:
         color_map.update({
             "#38202F": "#F9ECEF",
             "#553047": "#F2D8DE",
             "#684052": "#E5C0C9",
+            "#E9C5DF": "#8A3A58",
             "#F2C5DF": "#8A3A58",
             "#E9AFCF": "#A64B6D",
         })
@@ -144,10 +132,10 @@ def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
             "#38202F": "#2C2225",
             "#553047": "#3D2B30",
             "#684052": "#4D363C",
+            "#E9C5DF": "#E2D4DC",
             "#F2C5DF": "#E8C8D6",
             "#E9AFCF": "#E0B4C8",
         })
-
 
     return color_map
 
@@ -175,7 +163,6 @@ def transform_stylesheet(
     text_scale: str,
     custom_colors: dict[str, str] | None = None,
 ) -> str:
-    """Transform an original widget stylesheet without changing its saved source."""
     if not stylesheet:
         return stylesheet
 
@@ -183,9 +170,10 @@ def transform_stylesheet(
         "theme": theme,
         "accent_color": accent_color,
         "text_scale": text_scale,
+        "custom_colors": custom_colors or {},
     })
 
-    tokens = _resolve_theme_tokens(normalized["theme"], custom_colors)
+    tokens = _resolve_theme_tokens(normalized["theme"], normalized["custom_colors"])
     color_map = build_palette_map(tokens)
 
     accent = QColor(normalized["accent_color"])

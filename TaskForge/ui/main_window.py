@@ -64,7 +64,6 @@ class MainWindow(QMainWindow):
         self.apply_visual_settings(self.settings)
         self.switch_page(0)
 
-    # ---------- Theme & Settings ----------
     def on_settings_changed(self, settings: dict) -> None:
         try:
             self.settings = save_settings(settings)
@@ -102,8 +101,12 @@ class MainWindow(QMainWindow):
                         custom_colors=custom_colors,
                     )
                 )
+        statistics_page = getattr(self, "statistics_page", None)
+        if statistics_page is not None:
+            statistics_page.update_chart_theme(settings or self.settings)
 
-    # ---------- Layout ----------
+
+
     def _create_sidebar(self, root_layout: QHBoxLayout) -> None:
         sidebar = QWidget()
         sidebar.setObjectName("sidebar")
@@ -189,7 +192,6 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack)
         root_layout.addWidget(content)
 
-    # ---------- Navigation & Data ----------
     def switch_page(self, index: int) -> None:
         if not (0 <= index < len(self.PAGES)):
             return

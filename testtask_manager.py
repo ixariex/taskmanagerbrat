@@ -27,7 +27,7 @@ def main():
             title=f"Manager Task {suffix}",
             description="Testing Task Manager",
             importance=8, urgency=9, difficulty=5,
-            deadline="2026-12-15", status="new", category_id=category_id,
+            deadline="2026-12-15 14:30", status="new", category_id=category_id,
         )
         print("CREATE TASK: PASS")
 
@@ -40,11 +40,11 @@ def main():
 
         assert edit_task(
             task_id, "Updated Manager Task", "Updated description",
-            10, 8, 6, "2026-12-20", "in_progress",
+            10, 8, 6, "2026-12-20 14:30", "in_progress",
         )
         task = get_task(task_id)
         assert task[1] == "Updated Manager Task"
-        assert task[3] == 10 and task[6] == "2026-12-20"
+        assert task[3] == 10 and task[6] == "2026-12-20 14:30"
         assert task[7] == "in_progress"
         print("EDIT TASK: PASS")
 

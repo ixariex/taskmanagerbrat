@@ -2,25 +2,29 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="b0c0f23d-7de3-4903-b716-6db1ba9618d4" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/TaskForge/core/settings_manager.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/core/theme_manager.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/categories_widget.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/completed_widget.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/dashboard_widget.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/settings_widget.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/styles.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/tasks_widget.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/TaskForge/ui/theme_manager.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/TaskForge/test_datetime.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/TaskForge/_internal/PyQt6/uic/uiparser.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/_internal/PyQt6/uic/uiparser.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/core/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/core/category_manager.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/core/category_manager.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/core/theme_manager.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/core/theme_manager.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/database/__init__.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/TaskForge/database/data/taskforge.db" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/database/data/taskforge.db" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/TaskForge/ui/dialog_theme.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/dialog_theme.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/database/pomodoro_repository.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/database/pomodoro_repository.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/database/task_repository.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/database/task_repository.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/dashboard_widget.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/dashboard_widget.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/history_widget.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/history_widget.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/TaskForge/ui/main_window.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/main_window.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dist/TaskForge/TaskForge.exe" beforeDir="false" afterPath="$PROJECT_DIR$/dist/TaskForge/TaskForge.exe" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dist/TaskForge/_internal/base_library.zip" beforeDir="false" afterPath="$PROJECT_DIR$/dist/TaskForge/_internal/base_library.zip" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dist/TaskForge/_internal/database/data/taskforge.db" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/uv.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/pomodoro_widget.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/pomodoro_widget.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/settings_widget.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/settings_widget.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/silent_message_box.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/silent_message_box.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/statistics_widget.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/statistics_widget.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/styles.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/styles.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/task_dialog.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/task_dialog.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/tasks_widget.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/tasks_widget.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/text_interaction.py" beforeDir="false" afterPath="$PROJECT_DIR$/TaskForge/ui/text_interaction.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/TaskForge/ui/theme_manager.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/testtask_manager.py" beforeDir="false" afterPath="$PROJECT_DIR$/testtask_manager.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -59,10 +63,12 @@
     "Python.build_optimizer.executor": "Run",
     "Python.main_window.executor": "Run",
     "Python.pomodoro_preview.executor": "Run",
+    "Python.test_datetime.executor": "Run",
     "Python.test_optimizer_bridge.executor": "Run",
     "Python.test_optimizer_edge_cases.executor": "Run",
     "Python.test_pomodoro_repository.executor": "Run",
     "Python.test_pomodoro_statistics.executor": "Run",
+    "Python.testtask_manager.executor": "Run",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
@@ -128,30 +134,6 @@
       <option name="DEBUG_JUST_MY_CODE" value="false" />
       <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/build_optimizer.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
-    <configuration name="pomodoro_preview" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="TaskForge_rebuilt" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/Taskforge" />
-      <option name="IS_MODULE_SDK" value="true" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="DEBUG_JUST_MY_CODE" value="false" />
-      <option name="RUN_TOOL" value="" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/Taskforge/pomodoro_preview.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -232,21 +214,45 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
+    <configuration name="testtask_manager" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="TaskForge_rebuilt" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/testtask_manager.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <list>
       <item itemvalue="Python.app" />
+      <item itemvalue="Python.testtask_manager" />
       <item itemvalue="Python.build_optimizer" />
-      <item itemvalue="Python.pomodoro_preview" />
       <item itemvalue="Python.test_optimizer_bridge" />
       <item itemvalue="Python.test_optimizer_edge_cases" />
       <item itemvalue="Python.test_pomodoro_statistics" />
     </list>
     <recent_temporary>
       <list>
+        <item itemvalue="Python.testtask_manager" />
         <item itemvalue="Python.test_optimizer_edge_cases" />
         <item itemvalue="Python.build_optimizer" />
         <item itemvalue="Python.test_optimizer_bridge" />
         <item itemvalue="Python.test_pomodoro_statistics" />
-        <item itemvalue="Python.pomodoro_preview" />
       </list>
     </recent_temporary>
   </component>

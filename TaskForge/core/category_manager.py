@@ -34,5 +34,4 @@ def edit_category(category_id: int, name: str, color: str) -> bool:
 
 
 def remove_category(category_id: int) -> bool:
-    # The database uses ON DELETE SET NULL, so tasks are kept and unlinked.
     return delete_category(category_id)

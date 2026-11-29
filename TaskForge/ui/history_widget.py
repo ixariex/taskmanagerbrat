@@ -13,6 +13,8 @@ from PyQt6.QtWidgets import (
     QMessageBox
 )
 
+from ui.styles import PAGE_COMMON_STYLESHEET, create_stat_card
+
 from database.pomodoro_repository import (
     get_all_sessions,
     get_session_stats
@@ -29,136 +31,9 @@ class HistoryWidget(QWidget):
         self.setup_ui()
         self.refresh_data()
 
-    # =====================================
-    # UI
-    # =====================================
 
     def setup_ui(self):
-        self.setStyleSheet("""
-            QWidget#historyPage {
-                background-color: #100D16;
-                color: #F2EAF9;
-                font-family: "Segoe UI";
-            }
-
-            QLabel#historyEyebrow {
-                color: #A58AF5;
-                font-size: 10px;
-                font-weight: bold;
-                letter-spacing: 2px;
-            }
-
-            QLabel#historyTitle {
-                color: #F2EAF9;
-                font-size: 27px;
-                font-weight: bold;
-            }
-
-            QLabel#historySubtitle {
-                color: #A69AAF;
-                font-size: 12px;
-            }
-
-            QFrame#historyStatCard {
-                background-color: #1B1624;
-                border: 1px solid #3A2D48;
-                border-radius: 13px;
-            }
-
-            QFrame#historyStatCard:hover {
-                border: 1px solid #725A91;
-                background-color: #211A2D;
-            }
-
-            QLabel#statTitle {
-                color: #A69AAF;
-                font-size: 12px;
-            }
-
-            QLabel#statValue {
-                color: #D6C8F4;
-                font-size: 23px;
-                font-weight: bold;
-            }
-
-            QFrame#historyPanel {
-                background-color: #1B1624;
-                border: 1px solid #3A2D48;
-                border-radius: 14px;
-            }
-
-            QLabel#historySectionTitle {
-                font-size: 17px;
-                font-weight: bold;
-                color: #E9C5DF;
-            }
-
-            QLabel#historyCount {
-                color: #D6C8F4;
-                background-color: #30263B;
-                border: 1px solid #493957;
-                border-radius: 9px;
-                padding: 7px 12px;
-                font-weight: bold;
-            }
-
-            QListWidget {
-                background-color: #15111C;
-                color: #F2EAF9;
-                border: 1px solid #352A42;
-                border-radius: 10px;
-                padding: 8px;
-                outline: none;
-            }
-
-            QListWidget::item {
-                background-color: #1D1727;
-                color: #E9DFF1;
-                padding: 13px;
-                margin: 3px;
-                border: 1px solid #30263B;
-                border-radius: 8px;
-            }
-
-            QListWidget::item:hover {
-                background-color: #292136;
-                border-color: #57446D;
-            }
-
-            QListWidget::item:selected {
-                background-color: #392B4D;
-                border-color: #A58AF5;
-            }
-
-            QScrollBar:vertical {
-                background-color: #15111C;
-                width: 9px;
-                margin: 3px;
-                border: none;
-            }
-
-            QScrollBar::handle:vertical {
-                background-color: #58446D;
-                border-radius: 4px;
-                min-height: 25px;
-            }
-
-            QScrollBar::handle:vertical:hover {
-                background-color: #A58AF5;
-            }
-
-            QScrollBar::add-line:vertical,
-            QScrollBar::sub-line:vertical {
-                height: 0px;
-            }
-
-            QToolTip {
-                background-color: #292136;
-                color: #F2EAF9;
-                border: 1px solid #8D6BD0;
-                padding: 5px;
-            }
-        """)
+        self.setStyleSheet(PAGE_COMMON_STYLESHEET)
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -169,15 +44,15 @@ class HistoryWidget(QWidget):
         header.setSpacing(4)
 
         eyebrow = QLabel("TASKFORGE / PRODUCTIVITY")
-        eyebrow.setObjectName("historyEyebrow")
+        eyebrow.setObjectName("pageEyebrow")
 
         title = QLabel("Focus History")
-        title.setObjectName("historyTitle")
+        title.setObjectName("heroTitle")
 
         subtitle = QLabel(
             "Review your completed focus sessions and track your progress."
         )
-        subtitle.setObjectName("historySubtitle")
+        subtitle.setObjectName("heroSubtitle")
 
         header.addWidget(eyebrow)
         header.addWidget(title)
@@ -189,22 +64,22 @@ class HistoryWidget(QWidget):
         cards_layout = QHBoxLayout()
         cards_layout.setSpacing(12)
 
-        card, self.total_sessions_value = self.make_stat_card(
+        card, self.total_sessions_value = create_stat_card(
             "Total Sessions"
         )
         cards_layout.addWidget(card)
 
-        card, self.total_focus_value = self.make_stat_card(
+        card, self.total_focus_value = create_stat_card(
             "Total Focus Time"
         )
         cards_layout.addWidget(card)
 
-        card, self.today_sessions_value = self.make_stat_card(
+        card, self.today_sessions_value = create_stat_card(
             "Today's Sessions"
         )
         cards_layout.addWidget(card)
 
-        card, self.today_focus_value = self.make_stat_card(
+        card, self.today_focus_value = create_stat_card(
             "Today's Focus Time"
         )
         cards_layout.addWidget(card)
@@ -213,7 +88,7 @@ class HistoryWidget(QWidget):
 
         # History panel
         panel = QFrame()
-        panel.setObjectName("historyPanel")
+        panel.setObjectName("contentPanel")
 
         panel_layout = QVBoxLayout(panel)
         panel_layout.setContentsMargins(16, 15, 16, 15)
@@ -222,10 +97,10 @@ class HistoryWidget(QWidget):
         section_header = QHBoxLayout()
 
         section_title = QLabel("Completed Focus Sessions")
-        section_title.setObjectName("historySectionTitle")
+        section_title.setObjectName("sectionTitle")
 
         self.history_count_label = QLabel("0 sessions")
-        self.history_count_label.setObjectName("historyCount")
+        self.history_count_label.setObjectName("countBadge")
 
         section_header.addWidget(section_title)
         section_header.addStretch()
@@ -234,41 +109,13 @@ class HistoryWidget(QWidget):
         panel_layout.addLayout(section_header)
 
         self.sessions_list = QListWidget()
+        self.sessions_list.setObjectName("cardList")
         self.sessions_list.setSpacing(4)
         self.sessions_list.setAlternatingRowColors(False)
 
         panel_layout.addWidget(self.sessions_list, 1)
 
         main_layout.addWidget(panel, 1)
-
-    # =====================================
-    # STATISTICS CARD
-    # =====================================
-
-    @staticmethod
-    def make_stat_card(title):
-
-        card = QFrame()
-        card.setObjectName("historyStatCard")
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(15, 14, 15, 14)
-        layout.setSpacing(8)
-
-        title_label = QLabel(title)
-        title_label.setObjectName("statTitle")
-
-        value_label = QLabel("0")
-        value_label.setObjectName("statValue")
-
-        layout.addWidget(title_label)
-        layout.addWidget(value_label)
-
-        return card, value_label
-
-    # =====================================
-    # FORMATTING
-    # =====================================
 
     @staticmethod
     def format_duration(seconds):
@@ -303,9 +150,7 @@ class HistoryWidget(QWidget):
         except (ValueError, TypeError):
             return str(value)
 
-    # =====================================
-    # REFRESH HISTORY
-    # =====================================
+
 
     def refresh_data(self):
 
@@ -334,7 +179,6 @@ class HistoryWidget(QWidget):
                 for session in today_sessions
             )
 
-            # Update statistics
             self.total_sessions_value.setText(
                 str(stats["total_sessions"])
             )
@@ -351,7 +195,6 @@ class HistoryWidget(QWidget):
                 self.format_duration(today_seconds)
             )
 
-            # Update history list
             self.sessions_list.clear()
 
             self.history_count_label.setText(

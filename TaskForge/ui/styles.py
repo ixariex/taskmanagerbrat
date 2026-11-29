@@ -2,7 +2,8 @@ from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout
 
 
 APP_STYLESHEET = """
-QWidget#appRoot {
+QWidget#appRoot,
+QDialog#appRoot {
     background-color: #100D16;
     color: #F2EAF9;
     font-family: "Segoe UI";
@@ -122,6 +123,7 @@ QLineEdit,
 QComboBox,
 QTextEdit,
 QDateEdit,
+QDateTimeEdit,
 QSpinBox,
 QTimeEdit {
     background-color: #1C1725;
@@ -136,6 +138,7 @@ QLineEdit:focus,
 QComboBox:focus,
 QTextEdit:focus,
 QDateEdit:focus,
+QDateTimeEdit:focus,
 QSpinBox:focus {
     border: 1px solid #A58AF5;
 }
@@ -143,6 +146,63 @@ QSpinBox:focus {
 QComboBox::drop-down {
     border: none;
     width: 25px;
+}
+
+QDateTimeEdit::drop-down {
+    border: none;
+    width: 26px;
+}
+
+QDateTimeEdit:disabled {
+    background-color: #15111C;
+    color: #A69AAF;
+    border-color: #30263B;
+}
+
+QCheckBox {
+    color: #D6C8F4;
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 17px;
+    height: 17px;
+    border: 1px solid #57446D;
+    border-radius: 4px;
+    background-color: #1C1725;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #A58AF5;
+    border-color: #A58AF5;
+}
+
+QCheckBox:disabled {
+    color: #A69AAF;
+}
+
+QCalendarWidget QWidget {
+    background-color: #1B1624;
+    color: #F2EAF9;
+}
+
+QCalendarWidget QToolButton {
+    background-color: #292236;
+    color: #D6C8F4;
+    border: none;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+QCalendarWidget QToolButton:hover {
+    background-color: #493957;
+}
+
+QCalendarWidget QAbstractItemView {
+    background-color: #1B1624;
+    color: #F2EAF9;
+    selection-background-color: #8062C8;
+    selection-color: white;
 }
 
 QComboBox QAbstractItemView {
@@ -222,6 +282,14 @@ QToolTip {
 
 
 PAGE_COMMON_STYLESHEET = """
+QWidget#pomodoroPage,
+QWidget#statisticsPage,
+QWidget#historyPage {
+    background-color: #100D16;
+    color: #F2EAF9;
+    font-family: "Segoe UI";
+}
+
 QLabel#pageEyebrow {
     color: #A58AF5;
     font-size: 10px;
@@ -311,3 +379,51 @@ def create_stat_card(title: str) -> tuple[QFrame, QLabel]:
     card_layout.addWidget(title_label)
     card_layout.addWidget(value_label)
     return card, value_label
+
+
+POMODORO_PAGE_STYLESHEET = """
+QFrame#nestedPanel {
+    background-color: #15111C;
+    border: 1px solid #382C48;
+    border-radius: 10px;
+}
+
+QLabel#taskHeading {
+    color: #A69AAF;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    background: transparent;
+}
+
+QLabel#timerDisplay {
+    color: #A58AF5;
+    font-weight: bold;
+    background: transparent;
+}
+
+QLabel#timeHint {
+    color: #A69AAF;
+    font-size: 10px;
+    letter-spacing: 1px;
+    background: transparent;
+}
+
+QLabel#mutedText {
+    color: #A69AAF;
+    font-size: 12px;
+    background: transparent;
+}
+
+QProgressBar#accentProgress {
+    background-color: #382C48;
+    border: none;
+    border-radius: 4px;
+    height: 9px;
+}
+
+QProgressBar#accentProgress::chunk {
+    background-color: #A58AF5;
+    border-radius: 4px;
+}
+"""

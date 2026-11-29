@@ -100,7 +100,6 @@ class TasksWidget(QWidget):
         filter_layout.addLayout(filters)
         layout.addWidget(filter_panel)
 
-        # Task List Panel
         task_panel = QFrame()
         task_panel.setObjectName("contentPanel")
         task_layout = QVBoxLayout(task_panel)

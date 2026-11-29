@@ -50,7 +50,6 @@ class DashboardWidget(QWidget):
         header.addWidget(subtitle)
         layout.addLayout(header)
 
-        # Statistics Cards
         cards_layout = QHBoxLayout()
         cards_layout.setSpacing(13)
         card, self.total_value = create_stat_card("Total Tasks")
@@ -63,7 +62,6 @@ class DashboardWidget(QWidget):
         cards_layout.addWidget(card)
         layout.addLayout(cards_layout)
 
-        # Bottom Section
         bottom_layout = QHBoxLayout()
         bottom_layout.setSpacing(15)
 
@@ -104,7 +102,6 @@ class DashboardWidget(QWidget):
         overview_layout.addStretch()
         bottom_layout.addWidget(overview_card, 1)
 
-        # Recent Tasks Card
         recent_card = QFrame()
         recent_card.setObjectName("statCard")
         recent_layout = QVBoxLayout(recent_card)

@@ -1,10 +1,4 @@
 
-"""
-TaskForge Global Text Interaction Manager.
-
-Provides text selection, copying and context menus
-throughout the entire application.
-"""
 
 from PyQt6.QtCore import QObject, QEvent, Qt
 from PyQt6.QtGui import QTextDocument
@@ -22,7 +16,6 @@ class TextInteractionFilter(QObject):
 
     def eventFilter(self, watched, event):
 
-        # Enable text selection on every QLabel.
         if (
             event.type() == QEvent.Type.Show
             and isinstance(watched, QLabel)
@@ -35,7 +28,6 @@ class TextInteractionFilter(QObject):
             watched.setTextInteractionFlags(flags)
             watched.setCursor(Qt.CursorShape.IBeamCursor)
 
-        # Handle Ctrl+C and Ctrl+A globally.
         if event.type() == QEvent.Type.KeyPress:
 
             modifiers = event.modifiers()
@@ -43,7 +35,6 @@ class TextInteractionFilter(QObject):
 
             if modifiers & Qt.KeyboardModifier.ControlModifier:
 
-                # Copy text from labels, lists and combo boxes.
                 if key == Qt.Key.Key_C:
 
                     text = self._get_copy_text(watched)
@@ -53,7 +44,6 @@ class TextInteractionFilter(QObject):
                         event.accept()
                         return True
 
-                # Select all text or list items.
                 elif key == Qt.Key.Key_A:
 
                     if isinstance(watched, QLabel):
@@ -69,7 +59,6 @@ class TextInteractionFilter(QObject):
                         event.accept()
                         return True
 
-        # Handle right-click context menus.
         if event.type() == QEvent.Type.ContextMenu:
 
             if isinstance(
@@ -84,7 +73,6 @@ class TextInteractionFilter(QObject):
     @staticmethod
     def _get_copy_text(widget):
 
-        # QLabel
         if isinstance(widget, QLabel):
 
             if widget.hasSelectedText():
@@ -99,7 +87,6 @@ class TextInteractionFilter(QObject):
 
             return text if text else None
 
-        # QListWidget
         if isinstance(widget, QListWidget):
 
             selected_items = widget.selectedItems()
@@ -112,7 +99,6 @@ class TextInteractionFilter(QObject):
                     item.text() for item in selected_items
                 )
 
-        # Other item views, including tables.
         elif isinstance(widget, QAbstractItemView):
 
             indexes = widget.selectedIndexes()
@@ -141,7 +127,6 @@ class TextInteractionFilter(QObject):
                     for values in rows.values()
                 )
 
-        # QComboBox
         elif isinstance(widget, QComboBox):
             return widget.currentText()
 
@@ -149,7 +134,6 @@ class TextInteractionFilter(QObject):
 
     def _show_context_menu(self, widget, event):
 
-        # Select the item under the cursor in lists.
         if isinstance(widget, QListWidget):
             item = widget.itemAt(event.pos())
 
@@ -193,15 +177,11 @@ class TextInteractionFilter(QObject):
 
 
 def install_text_interaction(app):
-    """
-    Install global text interaction for the entire TaskForge app.
-    """
 
     interaction_filter = TextInteractionFilter(app)
 
     app.installEventFilter(interaction_filter)
 
-    # Keep a Python reference to the filter.
     app._taskforge_text_interaction_filter = interaction_filter
 
     return interaction_filter

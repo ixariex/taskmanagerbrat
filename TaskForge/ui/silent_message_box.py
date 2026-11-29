@@ -17,7 +17,6 @@ class SilentMessageBox:
     ):
         message_box = QtMessageBox(parent)
 
-        # No system icon = no standard Windows notification sound.
         message_box.setIcon(QtMessageBox.Icon.NoIcon)
 
         message_box.setWindowTitle(title)

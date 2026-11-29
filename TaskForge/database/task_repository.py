@@ -1,6 +1,5 @@
 
-
-from datetime import date
+from datetime import datetime
 from typing import Optional
 
 from database.database import get_connection
@@ -13,13 +12,17 @@ def validate_deadline(deadline: Optional[str]) -> Optional[str]:
     if deadline is None or deadline == "":
         return None
     if not isinstance(deadline, str):
-        raise ValueError("Deadline must be a string in YYYY-MM-DD format")
+        raise ValueError("Deadline must be a string")
     try:
-        parsed = date.fromisoformat(deadline)
+        parsed = datetime.strptime(deadline, "%Y-%m-%d %H:%M")
     except ValueError as exc:
-        raise ValueError("Deadline must have format YYYY-MM-DD") from exc
-    if parsed.isoformat() != deadline:
-        raise ValueError("Deadline must have format YYYY-MM-DD")
+        raise ValueError(
+            "Deadline must have format YYYY-MM-DD HH:MM"
+        ) from exc
+    if parsed.strftime("%Y-%m-%d %H:%M") != deadline:
+        raise ValueError(
+            "Deadline must have format YYYY-MM-DD HH:MM"
+        )
     return deadline
 
 

@@ -10,9 +10,12 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
 from core.settings_manager import DEFAULT_SETTINGS
-from core.theme_manager import ACCENT_PRESETS, THEME_PRESETS
+from core.theme_manager import (
+    ACCENT_PRESETS,
+    THEME_PRESETS,
+    _resolve_theme_tokens,
+)
 
 
 CUSTOM_COLOR_SLOTS = [
@@ -23,9 +26,7 @@ CUSTOM_COLOR_SLOTS = [
 ]
 
 
-# noinspection PyArgumentList
 class SettingsWidget(QWidget):
-    # noinspection PyArgumentList
     settingsChanged = pyqtSignal(dict)
     def __init__(self, settings=None, parent=None):
         super().__init__(parent)
@@ -185,14 +186,19 @@ class SettingsWidget(QWidget):
             row.addLayout(control, 0)
         return row
 
+    def _get_current_theme_tokens(self) -> dict[str, str]:
+        theme = self.theme_combo.currentData() or DEFAULT_SETTINGS["theme"]
+        return _resolve_theme_tokens(theme, self._custom_colors)
+
     def _style_slot_button(self, key: str, label: str) -> None:
         hex_color = self._custom_colors.get(key, THEME_PRESETS["dark"][key])
         text_color = "#18181B" if QColor(hex_color).lightness() > 130 else "#FFFFFF"
+        border_color = self._get_current_theme_tokens()["border_default"]
         btn = self._slot_buttons[key]
         btn.setText(f"{label}: {hex_color}")
         qss = (
             f"background-color: {hex_color}; color: {text_color}; "
-            "border: 1px solid #493957; border-radius: 8px; "
+            f"border: 1px solid {border_color}; border-radius: 8px; "
             "padding: 8px 11px; font-weight: bold; font-size: 11px;"
         )
         btn.setProperty("_taskforge_skip_theme", True)
@@ -274,6 +280,8 @@ class SettingsWidget(QWidget):
 
     def _on_theme_changed(self, *_args):
         self.custom_palette_row.setVisible(self.theme_combo.currentData() == "custom")
+        self._refresh_slot_buttons()
+        self._update_custom_color_button()
         self._emit_settings()
 
     def _emit_settings(self, *_args):
@@ -309,11 +317,12 @@ class SettingsWidget(QWidget):
 
     def _update_custom_color_button(self):
         text_color = "#18181B" if QColor(self._accent_color).lightness() > 140 else "#FFFFFF"
+        border_color = self._get_current_theme_tokens()["border_default"]
         self.custom_color_button.setProperty("_taskforge_skip_theme", True)
         self.custom_color_button.setStyleSheet(
             "QPushButton#customColorButton {"
             f"background-color: {self._accent_color};"
-            f"color: {text_color}; border: 1px solid #493957;"
+            f"color: {text_color}; border: 1px solid {border_color};"
             "border-radius: 8px; padding: 9px 13px; font-weight: bold; }"
         )
 

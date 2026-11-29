@@ -116,9 +116,7 @@ def get_session_by_id(session_id):
 # =====================================
 
 def get_sessions_for_task(task_id):
-    """
-    Return all sessions associated with a task.
-    """
+
 
     with get_connection() as conn:
 
@@ -138,15 +136,11 @@ def get_sessions_for_task(task_id):
         return cursor.fetchall()
 
 
-# =====================================
-# SESSION STATISTICS
-# =====================================
+
 
 
 def get_session_stats():
-    """
-    Return overall focus statistics.
-    """
+
 
     with get_connection() as conn:
 
@@ -173,9 +167,6 @@ def get_session_stats():
 
 
 
-# =====================================
-# DELETE SESSION
-# =====================================
 
 def delete_session(session_id):
 
@@ -189,16 +180,8 @@ def delete_session(session_id):
         return cursor.rowcount > 0
 
 
-# =====================================
-# DAILY FOCUS STATISTICS
-# =====================================
-
 def get_daily_focus_stats(days=7):
-    """
-    Return focus statistics for the last N calendar days.
 
-    Sessions are grouped by their local completion date.
-    """
 
     if not isinstance(days, int) or isinstance(days, bool) or days <= 0:
         raise ValueError("Days must be a positive integer")
@@ -206,7 +189,6 @@ def get_daily_focus_stats(days=7):
     today = datetime.now().astimezone().date()
     start_day = today - timedelta(days=days - 1)
 
-    # Prepare empty statistics for every day
     daily_stats = {}
 
     for i in range(days):
@@ -239,14 +221,10 @@ def get_daily_focus_stats(days=7):
     ]
 
 
-# =====================================
-# TASK FOCUS STATISTICS
-# =====================================
+
 
 def get_task_focus_stats(limit=None):
-    """
-    Return total focus time grouped by task.
-    """
+
 
     if limit is not None:
         if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
@@ -262,7 +240,7 @@ def get_task_focus_stats(limit=None):
         task_title = session[2]
         duration = session[5]
 
-        # Keep deleted tasks in history as separate entries by title
+
         key = (task_id, task_title)
 
         if key not in task_stats:
@@ -278,7 +256,6 @@ def get_task_focus_stats(limit=None):
 
     result = list(task_stats.values())
 
-    # Most focused tasks first
     result.sort(
         key=lambda item: (
             -item["duration_seconds"],
@@ -292,16 +269,8 @@ def get_task_focus_stats(limit=None):
     return result
 
 
-# =====================================
-# DAILY FOCUS STATISTICS
-# =====================================
 
 def get_daily_focus_stats(days=7):
-    """
-    Return focus statistics for the last N calendar days.
-
-    Sessions are grouped by their local completion date.
-    """
 
     if not isinstance(days, int) or isinstance(days, bool) or days <= 0:
         raise ValueError("Days must be a positive integer")
@@ -309,7 +278,6 @@ def get_daily_focus_stats(days=7):
     today = datetime.now().astimezone().date()
     start_day = today - timedelta(days=days - 1)
 
-    # Prepare empty statistics for every day
     daily_stats = {}
 
     for i in range(days):
@@ -342,14 +310,8 @@ def get_daily_focus_stats(days=7):
     ]
 
 
-# =====================================
-# TASK FOCUS STATISTICS
-# =====================================
-
 def get_task_focus_stats(limit=None):
-    """
-    Return total focus time grouped by task.
-    """
+
 
     if limit is not None:
         if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
@@ -365,7 +327,6 @@ def get_task_focus_stats(limit=None):
         task_title = session[2]
         duration = session[5]
 
-        # Keep deleted tasks in history as separate entries by title
         key = (task_id, task_title)
 
         if key not in task_stats:
@@ -381,7 +342,7 @@ def get_task_focus_stats(limit=None):
 
     result = list(task_stats.values())
 
-    # Most focused tasks first
+
     result.sort(
         key=lambda item: (
             -item["duration_seconds"],
