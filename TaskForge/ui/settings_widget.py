@@ -1,5 +1,5 @@
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QColor
+from PyQt6.QtGui import QColor, QFontDatabase
 from PyQt6.QtWidgets import (
     QColorDialog,
     QComboBox,
@@ -7,9 +7,11 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
+
 from core.settings_manager import DEFAULT_SETTINGS
 from core.theme_manager import (
     ACCENT_PRESETS,
@@ -28,6 +30,7 @@ CUSTOM_COLOR_SLOTS = [
 
 class SettingsWidget(QWidget):
     settingsChanged = pyqtSignal(dict)
+
     def __init__(self, settings=None, parent=None):
         super().__init__(parent)
         self.setObjectName("settingsPage")
@@ -35,6 +38,8 @@ class SettingsWidget(QWidget):
         self._last_accent_index = 0
         self._custom_colors: dict[str, str] = dict(THEME_PRESETS["dark"])
         self._slot_buttons: dict[str, QPushButton] = {}
+        self._is_updating = False
+
 
         self.setStyleSheet("""
             QWidget#settingsPage { background: transparent; color: #F2EAF9; }
@@ -50,6 +55,9 @@ class SettingsWidget(QWidget):
             }
             QLabel#settingName { color: #E9C5DF; font-size: 15px; font-weight: bold; }
             QLabel#settingDescription { color: #A69AAF; font-size: 11px; }
+            QLabel#radiusValueLabel {
+                color: #D6C8F4; font-weight: bold; min-width: 42px;
+            }
             QPushButton#resetSettingsButton {
                 background-color: #292236; color: #D6C8F4;
                 border: 1px solid #443653; border-radius: 8px;
@@ -139,6 +147,16 @@ class SettingsWidget(QWidget):
             accent_controls,
         ))
 
+        self.font_combo = QComboBox()
+        self.font_combo.setMinimumWidth(200)
+        families = QFontDatabase.families()
+        self.font_combo.addItems(families if families else ["Segoe UI", "Arial", "Consolas", "Georgia"])
+        card_layout.addLayout(self._make_setting_row(
+            "Font family",
+            "Select the typeface used across the entire interface.",
+            self.font_combo,
+        ))
+
         self.scale_combo = QComboBox()
         self.scale_combo.addItem("Small", "small")
         self.scale_combo.addItem("Medium", "medium")
@@ -147,6 +165,25 @@ class SettingsWidget(QWidget):
             "Text size",
             "Adjust text throughout the application.",
             self.scale_combo,
+        ))
+
+        radius_controls = QHBoxLayout()
+        radius_controls.setSpacing(12)
+        self.radius_slider = QSlider(Qt.Orientation.Horizontal)
+        self.radius_slider.setRange(0, 16)
+        self.radius_slider.setMinimumWidth(160)
+        self.radius_slider.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        self.radius_value_label = QLabel("8 px")
+        self.radius_value_label.setObjectName("radiusValueLabel")
+        self.radius_value_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+        radius_controls.addWidget(self.radius_slider)
+        radius_controls.addWidget(self.radius_value_label)
+        card_layout.addLayout(self._make_setting_row(
+            "Corner roundness",
+            "Adjust corner radius from sharp (0 px) to fully rounded (20 px).",
+            radius_controls,
         ))
 
         root.addWidget(card)
@@ -162,7 +199,9 @@ class SettingsWidget(QWidget):
 
         self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
         self.accent_combo.currentIndexChanged.connect(self._accent_selection_changed)
+        self.font_combo.currentTextChanged.connect(self._emit_settings)
         self.scale_combo.currentIndexChanged.connect(self._emit_settings)
+        self.radius_slider.valueChanged.connect(self._on_radius_changed)
 
         self.set_settings(settings or DEFAULT_SETTINGS)
 
@@ -180,7 +219,7 @@ class SettingsWidget(QWidget):
         text_column.addWidget(name_label)
         text_column.addWidget(description_label)
         row.addLayout(text_column, 1)
-        if isinstance(control, QComboBox):
+        if isinstance(control, QWidget):
             row.addWidget(control, 0)
         else:
             row.addLayout(control, 0)
@@ -194,16 +233,16 @@ class SettingsWidget(QWidget):
         hex_color = self._custom_colors.get(key, THEME_PRESETS["dark"][key])
         text_color = "#18181B" if QColor(hex_color).lightness() > 130 else "#FFFFFF"
         border_color = self._get_current_theme_tokens()["border_default"]
+        radius = self.radius_slider.value()
         btn = self._slot_buttons[key]
         btn.setText(f"{label}: {hex_color}")
         qss = (
             f"background-color: {hex_color}; color: {text_color}; "
-            f"border: 1px solid {border_color}; border-radius: 8px; "
-            "padding: 8px 11px; font-weight: bold; font-size: 11px;"
+            f"border: 1px solid {border_color}; border-radius: {radius}px; "
+            "padding: 8px 20px; font-weight: bold; font-size: 11px;"
         )
         btn.setProperty("_taskforge_skip_theme", True)
         btn.setStyleSheet(qss)
-
 
     def _refresh_slot_buttons(self) -> None:
         for key, label in CUSTOM_COLOR_SLOTS:
@@ -239,42 +278,61 @@ class SettingsWidget(QWidget):
         self._emit_settings()
 
     def set_settings(self, settings):
-        settings = dict(DEFAULT_SETTINGS, **(settings or {}))
-        self.theme_combo.blockSignals(True)
-        self.accent_combo.blockSignals(True)
-        self.scale_combo.blockSignals(True)
+        if self._is_updating:
+            return
+        self._is_updating = True
+        try:
+            settings = dict(DEFAULT_SETTINGS, **(settings or {}))
+            self.theme_combo.blockSignals(True)
+            self.accent_combo.blockSignals(True)
+            self.font_combo.blockSignals(True)
+            self.scale_combo.blockSignals(True)
+            self.radius_slider.blockSignals(True)
 
-        theme = settings.get("theme", "dark")
-        theme_index = self.theme_combo.findData(theme)
-        self.theme_combo.setCurrentIndex(max(0, theme_index))
+            theme = settings.get("theme", "dark")
+            self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(theme)))
 
-        self._accent_color = QColor(settings.get("accent_color", DEFAULT_SETTINGS["accent_color"])).name().upper()
-        accent_index = self.accent_combo.findData(self._accent_color)
-        if accent_index < 0:
-            custom_index = self.accent_combo.findData("custom")
-            self.accent_combo.setCurrentIndex(custom_index)
-        else:
-            self.accent_combo.setCurrentIndex(accent_index)
-        self._last_accent_index = self.accent_combo.currentIndex()
+            self._accent_color = QColor(settings.get("accent_color", DEFAULT_SETTINGS["accent_color"])).name().upper()
+            accent_index = self.accent_combo.findData(self._accent_color)
+            if accent_index < 0:
+                self.accent_combo.setCurrentIndex(self.accent_combo.findData("custom"))
+            else:
+                self.accent_combo.setCurrentIndex(accent_index)
+            self._last_accent_index = self.accent_combo.currentIndex()
 
-        scale_index = self.scale_combo.findData(settings.get("text_scale", "medium"))
-        self.scale_combo.setCurrentIndex(max(0, scale_index))
+            font_family = settings.get("font_family", DEFAULT_SETTINGS["font_family"])
+            idx = self.font_combo.findText(font_family)
+            if idx >= 0:
+                self.font_combo.setCurrentIndex(idx)
 
-        saved_custom = settings.get("custom_colors") or {}
-        self._custom_colors = {**THEME_PRESETS["dark"], **saved_custom}
-        self._refresh_slot_buttons()
-        self.custom_palette_row.setVisible(theme == "custom")
+            scale_index = self.scale_combo.findData(settings.get("text_scale", "medium"))
+            self.scale_combo.setCurrentIndex(max(0, scale_index))
 
-        self.theme_combo.blockSignals(False)
-        self.accent_combo.blockSignals(False)
-        self.scale_combo.blockSignals(False)
-        self._update_custom_color_button()
+            radius = int(settings.get("border_radius") or (DEFAULT_SETTINGS["border_radius"]))
+            self.radius_slider.setValue(radius)
+            self.radius_value_label.setText(f"{radius} px")
+
+            saved_custom = settings.get("custom_colors") or {}
+            self._custom_colors = {**THEME_PRESETS["dark"], **saved_custom}
+            self._refresh_slot_buttons()
+            self.custom_palette_row.setVisible(theme == "custom")
+
+            self.theme_combo.blockSignals(False)
+            self.accent_combo.blockSignals(False)
+            self.font_combo.blockSignals(False)
+            self.scale_combo.blockSignals(False)
+            self.radius_slider.blockSignals(False)
+            self._update_custom_color_button()
+        finally:
+            self._is_updating = False
 
     def current_settings(self):
         return {
             "theme": self.theme_combo.currentData(),
             "accent_color": self._accent_color,
+            "font_family": self.font_combo.currentText() or DEFAULT_SETTINGS["font_family"],
             "text_scale": self.scale_combo.currentData(),
+            "border_radius": self.radius_slider.value(),
             "custom_colors": dict(self._custom_colors),
         }
 
@@ -284,8 +342,15 @@ class SettingsWidget(QWidget):
         self._update_custom_color_button()
         self._emit_settings()
 
+    def _on_radius_changed(self, value: int):
+        self.radius_value_label.setText(f"{value} px")
+        self._refresh_slot_buttons()
+        self._update_custom_color_button()
+        self._emit_settings()
+
     def _emit_settings(self, *_args):
-        self.settingsChanged.emit(self.current_settings())
+        if not self._is_updating:
+            self.settingsChanged.emit(self.current_settings())
 
     def _accent_selection_changed(self, index):
         selected = self.accent_combo.itemData(index)
@@ -318,14 +383,14 @@ class SettingsWidget(QWidget):
     def _update_custom_color_button(self):
         text_color = "#18181B" if QColor(self._accent_color).lightness() > 140 else "#FFFFFF"
         border_color = self._get_current_theme_tokens()["border_default"]
+        radius = self.radius_slider.value()
         self.custom_color_button.setProperty("_taskforge_skip_theme", True)
         self.custom_color_button.setStyleSheet(
             "QPushButton#customColorButton {"
             f"background-color: {self._accent_color};"
             f"color: {text_color}; border: 1px solid {border_color};"
-            "border-radius: 8px; padding: 9px 13px; font-weight: bold; }"
+            f"border-radius: {radius}px; padding: 9px 20px; font-weight: bold; }}"
         )
-
 
     def restore_defaults(self):
         self.set_settings(DEFAULT_SETTINGS)

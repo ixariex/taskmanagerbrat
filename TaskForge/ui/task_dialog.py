@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 from core.theme_manager import _resolve_theme_tokens
 from database.category_repository import get_all_categories
 from ui.silent_message_box import SilentMessageBox as QMessageBox
+from core.settings_manager import load_settings
 
 
 class TaskDialog(QDialog):
@@ -157,13 +158,13 @@ class TaskDialog(QDialog):
             self._load_task(task)
 
         self._inherit_active_theme(parent)
-
-        theme_settings = getattr(parent, "settings", {}) or {}
+        theme_settings = self._find_settings(parent)
 
         tokens = _resolve_theme_tokens(
             theme_settings.get("theme", "dark"),
-            theme_settings.get("custom_colors", {})
+            theme_settings.get("custom_colors", {}),
         )
+        font_family = str(theme_settings.get("font_family") or "Segoe UI").replace('"', "").strip()
 
         form_fields = (
             self.title_input,
@@ -176,12 +177,13 @@ class TaskDialog(QDialog):
 
         for field in form_fields:
             label = form.labelForField(field)
-
             if label is not None:
                 label.setStyleSheet(
-                    f"color: {tokens['text_secondary']}; "
-                    "background: transparent;"
+                    f'color: {tokens["text_secondary"]}; '
+                    f'background: transparent; '
+                    f'font-family: "{font_family}", "Segoe UI", sans-serif;'
                 )
+
 
         self.title_input.setFocus()
 
@@ -194,13 +196,18 @@ class TaskDialog(QDialog):
         box.setMinimumHeight(38)
         return box
 
-    def _inherit_active_theme(self, parent) -> None:
-        """Inherit the already-transformed stylesheet from the owning window.
+    @staticmethod
+    def _find_settings(parent) -> dict:
+        current = parent
+        while current is not None:
+            settings = getattr(current, "settings", None)
+            if isinstance(settings, dict) and settings:
+                return settings
+            current = current.parentWidget() if hasattr(current, "parentWidget") else None
+        return load_settings()
 
-        MainWindow applies the user's selected theme to its own stylesheet.
-        Prefer that stylesheet over QApplication's global stylesheet, which
-        may still contain the application's default colors.
-        """
+    def _inherit_active_theme(self, parent) -> None:
+        """Inherit the already-transformed stylesheet from the owning window."""
         current = parent
         while current is not None:
             stylesheet = current.styleSheet().strip()
@@ -217,14 +224,25 @@ class TaskDialog(QDialog):
 
             current = current.parentWidget()
 
-        # Fall back to the application stylesheet only when the owning
-        # window does not provide one.
-        app = QApplication.instance()
-        if app is not None and app.styleSheet().strip():
-            self.setStyleSheet(app.styleSheet())
+        # Если диалог открыт без родительского окна — трансформируем APP_STYLESHEET напрямую
+        from core.theme_manager import transform_stylesheet
+        from ui.styles import APP_STYLESHEET
+
+        settings = load_settings()
+        self.setStyleSheet(
+            transform_stylesheet(
+                APP_STYLESHEET,
+                theme=settings["theme"],
+                accent_color=settings["accent_color"],
+                text_scale=settings["text_scale"],
+                custom_colors=settings.get("custom_colors"),
+                font_family=settings.get("font_family"),
+                border_radius=settings.get("border_radius"),
+            )
+        )
+
 
     def _load_task(self, task: tuple) -> None:
-        """Populate controls from a DB row: id, title, ..., category_id."""
         self.title_input.setText(task[1] or "")
         self.description_input.setPlainText(task[2] or "")
         self.importance_input.setValue(int(task[3] or 5))

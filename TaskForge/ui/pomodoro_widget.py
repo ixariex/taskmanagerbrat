@@ -26,7 +26,6 @@ class PomodoroWidget(QWidget):
     WORK_SECONDS = 25 * 60
     SHORT_BREAK_SECONDS = 5 * 60
     LONG_BREAK_SECONDS = 15 * 60
-
     SESSIONS_BEFORE_LONG_BREAK = 4
 
     def __init__(self, parent=None):
@@ -239,8 +238,6 @@ class PomodoroWidget(QWidget):
 
         self._apply_responsive_layout()
 
-
-
     def _apply_responsive_layout(self):
 
         if not hasattr(self, "timer_display"):
@@ -289,7 +286,6 @@ class PomodoroWidget(QWidget):
 
         super().resizeEvent(event)
         self._apply_responsive_layout()
-
 
     def refresh_tasks(self):
 
@@ -497,10 +493,6 @@ class PomodoroWidget(QWidget):
             self.finish_phase()
 
         self.update_display()
-
-    # =====================================
-    # PHASE MANAGEMENT
-    # =====================================
 
     def save_completed_session(self):
 

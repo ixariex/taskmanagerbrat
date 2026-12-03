@@ -8,6 +8,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PyQt6.QtGui import QFont
+from PyQt6.QtWidgets import QApplication
 
 from core.category_manager import get_categories
 from core.settings_manager import load_settings, save_settings
@@ -81,9 +83,21 @@ class MainWindow(QMainWindow):
         accent = settings.get("accent_color", "#A58AF5")
         text_scale = settings.get("text_scale", "medium")
         custom_colors = settings.get("custom_colors")
+        font_family = settings.get("font_family", "Segoe UI")
+        border_radius = settings.get("border_radius", 8)
 
-        for widget in [self] + self.findChildren(QWidget):
-            if widget.property("_taskforge_skip_theme"):
+        #Обновляем системный шрифт только если он реально изменился (с явным размером 9pt)
+        app = QApplication.instance()
+        if app is not None and app.font().family() != font_family:
+            app.setFont(QFont(font_family, 9))
+
+        targets = [self]
+        if hasattr(self, "stack"):
+            for i in range(self.stack.count()):
+                targets.append(self.stack.widget(i))
+
+        for widget in targets:
+            if widget is None or widget.property("_taskforge_skip_theme"):
                 continue
 
             original = widget.property("_taskforge_original_stylesheet")
@@ -92,18 +106,21 @@ class MainWindow(QMainWindow):
                 widget.setProperty("_taskforge_original_stylesheet", original)
 
             if original:
-                widget.setStyleSheet(
-                    transform_stylesheet(
-                        original,
-                        theme,
-                        accent,
-                        text_scale,
-                        custom_colors=custom_colors,
-                    )
+                new_qss = transform_stylesheet(
+                    original,
+                    theme=theme,
+                    accent_color=accent,
+                    text_scale=text_scale,
+                    custom_colors=custom_colors,
+                    font_family=font_family,
+                    border_radius=border_radius,
                 )
+                if widget.styleSheet() != new_qss:
+                    widget.setStyleSheet(new_qss)
+
         statistics_page = getattr(self, "statistics_page", None)
         if statistics_page is not None:
-            statistics_page.update_chart_theme(settings or self.settings)
+            statistics_page.update_chart_theme(settings)
 
 
 
@@ -134,7 +151,7 @@ class MainWindow(QMainWindow):
             self.nav_buttons.append(button)
 
         layout.addStretch()
-        version = QLabel("TaskForge v1.1")
+        version = QLabel("TaskForge v1.3 beta")
         version.setObjectName("sidebarSubtitle")
         layout.addWidget(version)
         root_layout.addWidget(sidebar)

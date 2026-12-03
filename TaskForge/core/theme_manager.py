@@ -2,7 +2,7 @@ import re
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QApplication
-from core.settings_manager import TEXT_SCALE_FACTORS, normalize_settings
+from core.settings_manager import DEFAULT_SETTINGS, TEXT_SCALE_FACTORS, normalize_settings
 
 
 ACCENT_PRESETS = {
@@ -12,6 +12,18 @@ ACCENT_PRESETS = {
     "Pink": "#E58BB8",
     "Orange": "#E6A15D",
 }
+
+FONT_PRESETS = [
+    "Segoe UI",
+    "Inter",
+    "Roboto",
+    "Arial",
+    "Verdana",
+    "Trebuchet MS",
+    "Consolas",
+    "Courier New",
+    "Georgia",
+]
 
 THEME_TOKEN_LABELS = {
     "window_bg": "Window background",
@@ -107,11 +119,16 @@ LEGACY_HEX_TO_TOKEN: dict[str, str] = {
     "#F2EAF9": "text_primary",
 }
 
+_RE_HEX = re.compile(r"#[0-9A-Fa-f]{6}\b")
+_RE_FONT_SIZE = re.compile(r"(font-size\s*:\s*)(\d+(?:\.\d+)?)px", re.IGNORECASE)
+_RE_FONT_FAMILY = re.compile(r"(font-family\s*:\s*)([^;\}]+)", re.IGNORECASE)
+_RE_BORDER_RADIUS = re.compile(r"(border-radius\s*:\s*)(\d+(?:\.\d+)?)px", re.IGNORECASE)
+
+BASE_RADIUS = 8.0
+
 
 def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
-    base = dict(THEME_PRESETS["dark"])
-    base.update(tokens)
-
+    base = {**THEME_PRESETS["dark"], **tokens}
     color_map = {
         legacy_hex: base[token_name].upper()
         for legacy_hex, token_name in LEGACY_HEX_TO_TOKEN.items()
@@ -123,7 +140,7 @@ def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
             "#38202F": "#F9ECEF",
             "#553047": "#F2D8DE",
             "#684052": "#E5C0C9",
-            "#E9C5DF": "#8A3A58",
+            "#E9C5DF": base["text_primary"].upper(),  # было "#8A3A58"
             "#F2C5DF": "#8A3A58",
             "#E9AFCF": "#A64B6D",
         })
@@ -132,7 +149,7 @@ def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
             "#38202F": "#2C2225",
             "#553047": "#3D2B30",
             "#684052": "#4D363C",
-            "#E9C5DF": "#E2D4DC",
+            "#E9C5DF": base["text_primary"].upper(),  # было "#E2D4DC"
             "#F2C5DF": "#E8C8D6",
             "#E9AFCF": "#E0B4C8",
         })
@@ -142,10 +159,7 @@ def build_palette_map(tokens: dict[str, str]) -> dict[str, str]:
 
 def _resolve_theme_tokens(theme: str, custom_colors: dict[str, str] | None = None) -> dict[str, str]:
     if theme == "custom":
-        merged = dict(THEME_PRESETS["dark"])
-        if custom_colors:
-            merged.update(custom_colors)
-        return merged
+        return {**THEME_PRESETS["dark"], **(custom_colors or {})}
 
     if theme == "system":
         app = QApplication.instance()
@@ -162,6 +176,9 @@ def transform_stylesheet(
     accent_color: str,
     text_scale: str,
     custom_colors: dict[str, str] | None = None,
+    font_family: str | None = None,
+    border_radius: int | None = None,
+
 ) -> str:
     if not stylesheet:
         return stylesheet
@@ -171,6 +188,8 @@ def transform_stylesheet(
         "accent_color": accent_color,
         "text_scale": text_scale,
         "custom_colors": custom_colors or {},
+        "font_family": font_family or DEFAULT_SETTINGS["font_family"],
+        "border_radius": DEFAULT_SETTINGS["border_radius"] if border_radius is None else border_radius,
     })
 
     tokens = _resolve_theme_tokens(normalized["theme"], normalized["custom_colors"])
@@ -190,23 +209,45 @@ def transform_stylesheet(
         "#D6C2FF": accent_soft,
     })
 
-    def replace_color(match: re.Match[str]) -> str:
+    def _replace_hex(match: re.Match[str]) -> str:
         hex_code = match.group(0)
-        return color_map.get(hex_code.upper(), hex_code)
+        return str(color_map.get(hex_code.upper(), hex_code))
 
-    result = re.sub(r"#[0-9A-Fa-f]{6}\b", replace_color, stylesheet)
+    # 1. Замена цветов
+    result: str = _RE_HEX.sub(_replace_hex, stylesheet)
 
-    factor = TEXT_SCALE_FACTORS[normalized["text_scale"]]
+    # 2. Масштабирование размера шрифта
+    factor = float(TEXT_SCALE_FACTORS[normalized["text_scale"]])
     if factor != 1.0:
-        def scale_font(match: re.Match[str]) -> str:
-            value = float(match.group(2)) * factor
-            return f"{match.group(1)}{value:.1f}px"
+        def _scale_font(match: re.Match[str]) -> str:
+            return f"{match.group(1)}{float(match.group(2)) * factor:.1f}px"
 
-        result = re.sub(
-            r"(font-size\s*:\s*)(\d+(?:\.\d+)?)px",
-            scale_font,
-            result,
-            flags=re.IGNORECASE,
-        )
+        result = _RE_FONT_SIZE.sub(_scale_font, result)
+
+    # 3. Замена семейства шрифтов
+    target_font = str(normalized.get("font_family") or "Segoe UI").replace('"', "").strip()
+    font_rule = f'"{target_font}", "Segoe UI", sans-serif'
+    result = _RE_FONT_FAMILY.sub(lambda m: f"{m.group(1)}{font_rule}", result)
+    result = f"* {{\n    font-family: {font_rule};\n}}\n" + result
+
+    # 4. Пропорциональное скругление углов
+    try:
+        target_radius = int(normalized.get("border_radius", int(BASE_RADIUS)))
+    except (TypeError, ValueError):
+        target_radius = int(BASE_RADIUS)
+
+    if target_radius != int(BASE_RADIUS):
+        ratio = target_radius / BASE_RADIUS
+
+        def _scale_radius(match: re.Match[str]) -> str:
+            orig_val = float(match.group(2))
+            if orig_val == 0:
+                return match.group(0)
+            new_val = round(orig_val * ratio)
+            if target_radius > 0 and new_val == 0:
+                new_val = 1
+            return f"{match.group(1)}{new_val}px"
+
+        result = _RE_BORDER_RADIUS.sub(_scale_radius, result)
 
     return result

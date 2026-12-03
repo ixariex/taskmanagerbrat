@@ -1,5 +1,6 @@
 from datetime import date
 
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -10,6 +11,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.settings_manager import TEXT_SCALE_FACTORS, load_settings
+from core.theme_manager import _resolve_theme_tokens
 from ui.styles import PAGE_COMMON_STYLESHEET, create_stat_card
 
 
@@ -17,6 +20,8 @@ class DashboardWidget(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("dashboardPage")
+        self._last_completion_rate: int = 0
+
         self.setStyleSheet(PAGE_COMMON_STYLESHEET + """
             QWidget#dashboardPage {
                 background-color: #100D16;
@@ -79,23 +84,23 @@ class DashboardWidget(QWidget):
         rate_header = QHBoxLayout()
         rate_label = QLabel("Completion rate")
         rate_label.setObjectName("heroSubtitle")
+
         self.completion_rate_value = QLabel("0%")
-        self.completion_rate_value.setStyleSheet(
-            "color: #D6C8F4; font-size: 22px; font-weight: bold; background: transparent;"
-        )
+        self.completion_rate_value.setProperty("_taskforge_skip_theme", True)
         rate_header.addWidget(rate_label)
         rate_header.addStretch()
         rate_header.addWidget(self.completion_rate_value)
         overview_layout.addLayout(rate_header)
 
         self.completion_progress = QProgressBar()
+        self.completion_progress.setProperty("_taskforge_skip_theme", True)
         self.completion_progress.setRange(0, 100)
         self.completion_progress.setValue(0)
         self.completion_progress.setTextVisible(False)
         self.completion_progress.setFixedHeight(9)
         overview_layout.addWidget(self.completion_progress)
 
-        self.completion_description = QLabel("Complete your first task to get started.")
+        self.completion_description = QLabel("Create your first task to get started.")
         self.completion_description.setWordWrap(True)
         self.completion_description.setObjectName("heroSubtitle")
         overview_layout.addWidget(self.completion_description)
@@ -127,6 +132,68 @@ class DashboardWidget(QWidget):
         layout.addLayout(bottom_layout)
         layout.addStretch()
 
+        self._update_completion_style(0)
+
+    def _get_active_settings(self) -> dict:
+        win = self.window()
+        settings = getattr(win, "settings", None)
+        if isinstance(settings, dict) and settings:
+            return settings
+        return load_settings()
+
+    def _update_completion_style(self, rate: int) -> None:
+        """Обновляет цвет процента и прогресс-бара по принципу светофора."""
+        self._last_completion_rate = rate
+        settings = self._get_active_settings()
+
+        tokens = _resolve_theme_tokens(
+            settings.get("theme", "dark"),
+            settings.get("custom_colors", {}),
+        )
+        is_light = QColor(tokens["window_bg"]).lightness() > 128
+
+        # Светофор с адаптацией яркости под светлую и тёмную тему
+        if rate >= 75:
+            status_color = "#1F9D6B" if is_light else "#55C79A"   # Зелёный
+        elif rate >= 40:
+            status_color = "#C97A1E" if is_light else "#E6A15D"   # Жёлто-оранжевый
+        else:
+            status_color = "#C83E5B" if is_light else "#E86F88"   # Красный
+
+        font_family = str(settings.get("font_family") or "Segoe UI").replace('"', "").strip()
+        scale_factor = float(TEXT_SCALE_FACTORS.get(settings.get("text_scale", "medium"), 1.0))
+        font_size = round(22 * scale_factor)
+
+        try:
+            base_radius = int(settings.get("border_radius", 8))
+        except (TypeError, ValueError):
+            base_radius = 8
+        bar_radius = 0 if base_radius == 0 else max(1, round(4 * (base_radius / 8.0)))
+
+        self.completion_rate_value.setStyleSheet(
+            f'color: {status_color}; '
+            f'font-family: "{font_family}", "Segoe UI", sans-serif; '
+            f'font-size: {font_size}px; '
+            f'font-weight: bold; '
+            f'background: transparent;'
+        )
+
+        self.completion_progress.setStyleSheet(
+            f"QProgressBar {{"
+            f"    background-color: {tokens['border_subtle']};"
+            f"    border: none;"
+            f"    border-radius: {bar_radius}px;"
+            f"}}"
+            f"QProgressBar::chunk {{"
+            f"    background-color: {status_color};"
+            f"    border-radius: {bar_radius}px;"
+            f"}}"
+        )
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._update_completion_style(self._last_completion_rate)
+
     @staticmethod
     def _is_overdue(task) -> bool:
         return bool(task[6] and task[7] != "completed" and task[6] < date.today().isoformat())
@@ -145,6 +212,7 @@ class DashboardWidget(QWidget):
         completion_rate = round(len(completed) / len(tasks) * 100) if tasks else 0
         self.completion_rate_value.setText(f"{completion_rate}%")
         self.completion_progress.setValue(completion_rate)
+        self._update_completion_style(completion_rate)
 
         if tasks:
             self.completion_description.setText(f"{len(completed)} of {len(tasks)} tasks completed.")

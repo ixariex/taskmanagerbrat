@@ -22,8 +22,6 @@ from database.pomodoro_repository import (
     get_task_focus_stats
 )
 
-
-
 class DailyFocusChart(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -186,7 +184,6 @@ class DailyFocusChart(QWidget):
         painter.end()
 
 
-
 class StatisticsWidget(QWidget):
 
     def __init__(self, parent=None):
@@ -196,7 +193,6 @@ class StatisticsWidget(QWidget):
 
         self.setup_ui()
         self.refresh_data()
-
 
     def setup_ui(self):
 
@@ -285,7 +281,6 @@ class StatisticsWidget(QWidget):
             return f"{minutes} min"
 
         return f"{remaining_seconds} sec"
-
 
     def refresh_data(self):
 

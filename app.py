@@ -1,5 +1,4 @@
 import sys
-
 from PyQt6.QtWidgets import QApplication
 from database.database import create_db
 from ui.main_window import MainWindow

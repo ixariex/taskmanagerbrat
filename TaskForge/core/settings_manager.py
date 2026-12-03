@@ -2,14 +2,16 @@ import json
 import os
 from pathlib import Path
 import re
+from typing import Any
 
 DEFAULT_SETTINGS = {
     "theme": "dark",
     "accent_color": "#A58AF5",
     "text_scale": "medium",
+    "font_family": "font_family",
+    "border_radius": 8,
     "custom_colors": {},
 }
-
 VALID_THEMES = {"dark", "light", "system", "custom"}
 
 TEXT_SCALE_FACTORS = {
@@ -31,7 +33,16 @@ def get_settings_path() -> Path:
 
 def normalize_settings(settings: dict | None) -> dict:
     source = settings if isinstance(settings, dict) else {}
-    normalized = dict(DEFAULT_SETTINGS)
+    normalized: dict[str, Any] = dict(DEFAULT_SETTINGS)
+    font_family = source.get("font_family", DEFAULT_SETTINGS["font_family"])
+    if isinstance(font_family, str) and font_family.strip():
+        normalized["font_family"] = font_family.strip()
+
+    border_radius = source.get("border_radius", DEFAULT_SETTINGS["border_radius"])
+    try:
+        normalized["border_radius"] = max(0, min(20, int(border_radius)))
+    except (TypeError, ValueError):
+        normalized["border_radius"] = DEFAULT_SETTINGS["border_radius"]
 
     theme = source.get("theme", DEFAULT_SETTINGS["theme"])
     if isinstance(theme, str) and theme in VALID_THEMES:
@@ -51,6 +62,7 @@ def normalize_settings(settings: dict | None) -> dict:
         for key, val in raw_custom.items():
             if isinstance(key, str) and isinstance(val, str) and HEX_COLOR_RE.match(val.strip()):
                 clean_custom[key] = val.strip().upper()
+
     normalized["custom_colors"] = clean_custom
 
     return normalized
